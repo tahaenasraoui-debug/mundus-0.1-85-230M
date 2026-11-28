@@ -1,20 +1,15 @@
-# Mundus 0.1: Autonomous Neural Game Engine
+# Mundus 0.1
 
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5%2B-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![HuggingFace](https://img.shields.io/badge/Hugging%20Face-Mundus--0.1-yellow)](https://huggingface.co/Tahary/mundus-0.1-world-model)
 
-> *"Mundus"* — Latin for *World / Universe*.  
-> A high-capacity, two-stage **Causal Transformer World Model** engineered for latent dynamics simulation, interactive environment rollouts, and model-based RL.
-
----
+Two-stage VQ-VAE and causal transformer world model (85M / 230M / 3B presets) trained to simulate interactive retro game environments in latent space, bundled with four NumPy simulators and a live browser/desktop player.
 
 <p align="center">
   <img src="assets/dashboard.png" alt="Mundus 0.1 Live Neural Game Engine Dashboard" width="700" />
 </p>
-
----
 
 ## Supported Game Environments
 
@@ -44,8 +39,6 @@ Mundus includes 4 self-contained retro game simulators written in native NumPy (
    - Asphalt oval track with red & white apex kerbs, checkered finish line, and AI rival cars.
    - **Controls**: `W` / `Up` (Gas), `S` / `Down` (Brake), `A` / `D` (Steer), `Space` (Turbo Boost), `R` (Reset).
 
----
-
 ## Model Specifications
 
 | Specification | Mundus-85M (Fast) | Mundus-230M (High-Capacity) | Mundus-3B (Cloud / Colab) |
@@ -59,15 +52,15 @@ Mundus includes 4 self-contained retro game simulators written in native NumPy (
 | **VQ-VAE Codebook** | 2,048 Visual Codes | 2,048 Visual Codes | 2,048 Visual Codes |
 | **Training Footprint** | 1.68 GB VRAM (GTX 1050) | 3.52 GB VRAM / RAM | ~13.5 GB (Colab T4 w/ 8-bit Adam) |
 
----
-
 ## Quickstart
 
 ### 1. Installation
 
 ```bash
-cd mundus-world-model
-source mundus_env/bin/activate
+git clone https://github.com/tahaenasraoui-debug/mundus-0.1-85-230M.git
+cd mundus-0.1-85-230M
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -81,7 +74,7 @@ python3 web_player.py --port 8080 --env doom
 
 Open **`http://localhost:8080`** in your browser.
 * Switch between **Doom 3D**, **Platformer**, **Dungeon RPG**, and **Grand Prix Racer** using the dropdown at the top.
-* Click the purple **Mode: Neural / Ground Truth** button anytime to toggle between the **100% Neural Hallucination** and the **Real Physics Simulator**.
+* Click the purple **Mode: Neural / Ground Truth** button anytime to toggle between the neural rollout and the ground-truth simulator.
 
 ### 3. Training on Google Colab (3B Model)
 
@@ -100,8 +93,6 @@ python3 train.py \
     --adam8bit \
     --device cuda
 ```
-
----
 
 ## Project Structure
 
@@ -131,8 +122,6 @@ mundus-0.1-85-230M/
 └── README.md
 ```
 
----
-
 ## Contributing
 
 Contributions, bug reports, and feature suggestions are welcome. For larger changes or new features, please open an issue first to discuss the approach before writing code.
@@ -152,8 +141,6 @@ Contributions, bug reports, and feature suggestions are welcome. For larger chan
 Do not commit large model checkpoints, training datasets, or weight binaries.
 
 When reporting bugs, please include steps to reproduce, expected vs. actual behavior, and your environment details (OS, Python/PyTorch version, and GPU/CPU setup).
-
----
 
 ## License
 
