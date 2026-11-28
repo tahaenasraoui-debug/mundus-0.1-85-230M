@@ -133,6 +133,28 @@ mundus-0.1-85-230M/
 
 ---
 
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome. For larger changes or new features, please open an issue first to discuss the approach before writing code.
+
+1. Fork the repository and create a branch from `main` (e.g., `git checkout -b fix/short-description` or `feat/short-description`).
+2. Keep pull requests focused on a single change and follow the existing code style.
+3. Run the local checks before opening a PR:
+
+   ```bash
+   python -m py_compile *.py tests/*.py
+   ruff check .
+   CUDA_VISIBLE_DEVICES="" pytest
+   ```
+
+4. Open a Pull Request describing what changed and why (link any related issue).
+
+Do not commit large model checkpoints, training datasets, or weight binaries.
+
+When reporting bugs, please include steps to reproduce, expected vs. actual behavior, and your environment details (OS, Python/PyTorch version, and GPU/CPU setup).
+
+---
+
 ## License
 
 MIT License. Free for research, personal, and commercial experimentation.
