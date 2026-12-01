@@ -8,7 +8,7 @@ Zero external ROM or C++ dependencies: 100% native Python & NumPy.
 import math
 import os
 import random
-from typing import Tuple, List, Dict
+
 import numpy as np
 from PIL import Image
 
@@ -54,7 +54,7 @@ class RacerEnv:
 
         return self.render()
 
-    def step(self, action: int) -> Tuple[np.ndarray, float, bool]:
+    def step(self, action: int) -> tuple[np.ndarray, float, bool]:
         self.steps += 1
         reward = 0.0
         done = False
@@ -170,7 +170,9 @@ class RacerEnv:
         rx = int(self.rival_x)
         ry = int(self.rival_y)
         if 0 <= rx < self.width and 0 <= ry < self.height:
-            frame[max(0, ry - 3) : min(self.height, ry + 4), max(0, rx - 3) : min(self.width, rx + 4)] = [0.95, 0.85, 0.10]
+            y0, y1 = max(0, ry - 3), min(self.height, ry + 4)
+            x0, x1 = max(0, rx - 3), min(self.width, rx + 4)
+            frame[y0:y1, x0:x1] = [0.95, 0.85, 0.10]
             frame[max(0, ry - 1) : min(self.height, ry + 2), max(0, rx - 1) : min(self.width, rx + 2)] = [0.2, 0.2, 0.2]
 
         # 4. Player Car (Red F1 Racer)
@@ -210,13 +212,15 @@ class RacerEnv:
                     frame[hy, hx] = [1.0, 1.0, 0.6]
 
         # 6. Lap Counter (Pips in top left)
-        for l in range(min(5, self.laps_completed)):
-            frame[3, 3 + l * 4 : 5 + l * 4] = [0.95, 0.85, 0.10]
+        for lap_idx in range(min(5, self.laps_completed)):
+            frame[3, 3 + lap_idx * 4 : 5 + lap_idx * 4] = [0.95, 0.85, 0.10]
 
         return frame.astype(np.float32)
 
 
-def collect_racer_trajectories(num_episodes: int = 50, episode_length: int = 35) -> List[Dict[str, np.ndarray]]:
+def collect_racer_trajectories(
+    num_episodes: int = 50, episode_length: int = 35
+) -> list[dict[str, np.ndarray]]:
     """Simulates autonomous race driver agents lapping the circuit."""
     env = RacerEnv()
     dataset = []

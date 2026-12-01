@@ -8,7 +8,7 @@ Zero external ROM or C++ dependencies: 100% native Python & NumPy.
 import math
 import os
 import random
-from typing import Tuple, List, Dict
+
 import numpy as np
 from PIL import Image
 
@@ -72,7 +72,7 @@ class PlatformerEnv:
         self.camera_x = 0.0
         return self.render()
 
-    def step(self, action: int) -> Tuple[np.ndarray, float, bool]:
+    def step(self, action: int) -> tuple[np.ndarray, float, bool]:
         self.steps += 1
         reward = 0.0
         done = False
@@ -301,7 +301,9 @@ class PlatformerEnv:
         return frame.astype(np.float32)
 
 
-def collect_platformer_trajectories(num_episodes: int = 50, episode_length: int = 35) -> List[Dict[str, np.ndarray]]:
+def collect_platformer_trajectories(
+    num_episodes: int = 50, episode_length: int = 35
+) -> list[dict[str, np.ndarray]]:
     """Simulates autonomous platformer agent traversing the level."""
     env = PlatformerEnv()
     dataset = []
@@ -351,5 +353,6 @@ if __name__ == "__main__":
     base_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(os.path.join(base_dir, "assets"), exist_ok=True)
     img = (np.clip(frame, 0.0, 1.0) * 255.0).astype(np.uint8)
-    Image.fromarray(img).resize((384, 384), Image.NEAREST).save(os.path.join(base_dir, "assets", "platformer_preview.png"))
+    preview_path = os.path.join(base_dir, "assets", "platformer_preview.png")
+    Image.fromarray(img).resize((384, 384), Image.NEAREST).save(preview_path)
     print("Saved platformer preview to assets/platformer_preview.png")

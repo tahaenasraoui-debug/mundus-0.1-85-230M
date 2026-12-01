@@ -7,7 +7,7 @@ Zero external ROM or C++ dependencies: 100% native Python & NumPy.
 import math
 import os
 import random
-from typing import Tuple, List, Dict
+
 import numpy as np
 from PIL import Image
 
@@ -79,13 +79,13 @@ class DoomMiniEnv:
             {"x": 8.5, "y": 2.5, "hp": 30, "alive": True, "flash": 0, "collapse": 0},
             {"x": 8.5, "y": 8.5, "hp": 30, "alive": True, "flash": 0, "collapse": 0},
         ]
-        self.particles: List[Dict] = []
+        self.particles: list[dict] = []
         self.visited_tiles = set()
         self.visited_tiles.add((int(self.player_x), int(self.player_y)))
 
         return self.render()
 
-    def step(self, action: int) -> Tuple[np.ndarray, float, bool]:
+    def step(self, action: int) -> tuple[np.ndarray, float, bool]:
         """
         Takes discrete action and returns (obs, reward, done).
         Actions: 0=Stay, 1=Turn Left, 2=Turn Right, 3=Forward, 4=Backward, 5=Fire
@@ -184,8 +184,84 @@ class DoomMiniEnv:
         obs = self.render()
         return obs, reward, done
 
-    def _check_hitscan(self) -> dict:
-        """Checks if weapon crosshairs hit an enemy in line of sight."""
+    def _cast_ray(
+        self,
+        ray_dir_x: float,
+        ray_dir_y: float,
+        max_steps: int | None = None,
+    ) -> tuple[int, int, float, float]:
+        """Cast a 2D DDA ray from player position; return (hit_wall, side, dist, wall_x)."""
+        if ray_dir_x == 0.0 and ray_dir_y == 0.0:
+            return 0, 0, float("inf"), 0.0
+
+        map_h, map_w = self.map_grid.shape
+        if max_steps is None:
+            max_steps = max(24, map_h + map_w + 4)
+
+        map_x = int(math.floor(self.player_x))
+        map_y = int(math.floor(self.player_y))
+
+        if ray_dir_x == 0.0:
+            delta_dist_x = float("inf")
+            step_x = 0
+            side_dist_x = float("inf")
+        elif ray_dir_x < 0.0:
+            delta_dist_x = abs(1.0 / ray_dir_x)
+            step_x = -1
+            side_dist_x = (self.player_x - map_x) * delta_dist_x
+        else:
+            delta_dist_x = abs(1.0 / ray_dir_x)
+            step_x = 1
+            side_dist_x = (map_x + 1.0 - self.player_x) * delta_dist_x
+
+        if ray_dir_y == 0.0:
+            delta_dist_y = float("inf")
+            step_y = 0
+            side_dist_y = float("inf")
+        elif ray_dir_y < 0.0:
+            delta_dist_y = abs(1.0 / ray_dir_y)
+            step_y = -1
+            side_dist_y = (self.player_y - map_y) * delta_dist_y
+        else:
+            delta_dist_y = abs(1.0 / ray_dir_y)
+            step_y = 1
+            side_dist_y = (map_y + 1.0 - self.player_y) * delta_dist_y
+
+        hit_wall = 0
+        side = 0
+        for _ in range(max_steps):
+            if side_dist_x < side_dist_y:
+                side_dist_x += delta_dist_x
+                map_x += step_x
+                side = 0
+            else:
+                side_dist_y += delta_dist_y
+                map_y += step_y
+                side = 1
+
+            if 0 <= map_x < map_w and 0 <= map_y < map_h:
+                cell = int(self.map_grid[map_y, map_x])
+                if cell > 0:
+                    hit_wall = cell
+                    break
+            else:
+                break
+
+        if hit_wall == 0:
+            return 0, side, float("inf"), 0.0
+
+        if side == 0:
+            perp_wall_dist = max(0.1, side_dist_x - delta_dist_x)
+            wall_x = self.player_y + perp_wall_dist * ray_dir_y
+        else:
+            perp_wall_dist = max(0.1, side_dist_y - delta_dist_y)
+            wall_x = self.player_x + perp_wall_dist * ray_dir_x
+
+        wall_x -= math.floor(wall_x)
+        return hit_wall, side, perp_wall_dist, wall_x
+
+    def _check_hitscan(self) -> dict | None:
+        """Checks if weapon crosshairs hit an enemy in unobstructed line of sight."""
         closest_enemy = None
         min_dist = 8.0
         for e in self.enemies:
@@ -194,13 +270,25 @@ class DoomMiniEnv:
             dx = e["x"] - self.player_x
             dy = e["y"] - self.player_y
             dist = math.hypot(dx, dy)
-            angle_to_e = math.atan2(dy, dx) - self.player_angle
-            while angle_to_e > math.pi: angle_to_e -= 2 * math.pi
-            while angle_to_e < -math.pi: angle_to_e += 2 * math.pi
+            if dist >= min_dist:
+                continue
 
-            if abs(angle_to_e) < 0.25 and dist < min_dist:
-                min_dist = dist
-                closest_enemy = e
+            if dist > 1e-6:
+                angle_to_e = math.atan2(dy, dx) - self.player_angle
+                while angle_to_e > math.pi:
+                    angle_to_e -= 2 * math.pi
+                while angle_to_e < -math.pi:
+                    angle_to_e += 2 * math.pi
+
+                if abs(angle_to_e) >= 0.25:
+                    continue
+
+                hit_wall, _, wall_dist, _ = self._cast_ray(dx / dist, dy / dist)
+                if hit_wall != 0 and wall_dist < dist:
+                    continue
+
+            min_dist = dist
+            closest_enemy = e
         return closest_enemy
 
     def render(self) -> np.ndarray:
@@ -255,10 +343,16 @@ class DoomMiniEnv:
             delta_dist_y = 1e30 if ray_dir_y == 0 else abs(1.0 / ray_dir_y)
 
             step_x = -1 if ray_dir_x < 0 else 1
-            side_dist_x = (self.player_x - map_x) * delta_dist_x if ray_dir_x < 0 else (map_x + 1.0 - self.player_x) * delta_dist_x
+            if ray_dir_x < 0:
+                side_dist_x = (self.player_x - map_x) * delta_dist_x
+            else:
+                side_dist_x = (map_x + 1.0 - self.player_x) * delta_dist_x
 
             step_y = -1 if ray_dir_y < 0 else 1
-            side_dist_y = (self.player_y - map_y) * delta_dist_y if ray_dir_y < 0 else (map_y + 1.0 - self.player_y) * delta_dist_y
+            if ray_dir_y < 0:
+                side_dist_y = (self.player_y - map_y) * delta_dist_y
+            else:
+                side_dist_y = (map_y + 1.0 - self.player_y) * delta_dist_y
 
             hit = 0
             side = 0
@@ -362,7 +456,10 @@ class DoomMiniEnv:
                                     frame[sy, sx] = [1.0, 1.0, 0.8] # Hit flash
                                     continue
 
-                                is_horn = (0.15 <= u <= 0.30 and 0.05 <= v <= 0.25) or (0.70 <= u <= 0.85 and 0.05 <= v <= 0.25)
+                                is_horn = (
+                                    (0.15 <= u <= 0.30 and 0.05 <= v <= 0.25)
+                                    or (0.70 <= u <= 0.85 and 0.05 <= v <= 0.25)
+                                )
                                 is_head = 0.28 <= u <= 0.72 and 0.18 <= v <= 0.45
                                 is_eye = (0.35 <= u <= 0.44 or 0.56 <= u <= 0.65) and (0.25 <= v <= 0.30)
                                 is_maw = 0.40 <= u <= 0.60 and 0.35 <= v <= 0.42
@@ -446,7 +543,7 @@ class DoomMiniEnv:
         return frame.astype(np.float32)
 
 
-def collect_doom_trajectories(num_episodes: int = 50, episode_length: int = 35) -> List[Dict[str, np.ndarray]]:
+def collect_doom_trajectories(num_episodes: int = 50, episode_length: int = 35) -> list[dict[str, np.ndarray]]:
     """Simulates autonomous Doom explorer agents and records trajectories."""
     env = DoomMiniEnv()
     dataset = []
