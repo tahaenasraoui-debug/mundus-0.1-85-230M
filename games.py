@@ -7,23 +7,27 @@ Supports:
   4. 'racer'      - Top-Down High-Speed Circuit Racer (Micro Machines style)
 """
 
-from typing import Dict, Any, List
+from typing import Any
+
 import numpy as np
 
 from doom_env import DoomMiniEnv, collect_doom_trajectories
-from platformer_env import PlatformerEnv, collect_platformer_trajectories
 from dungeon_env import DungeonEnv, collect_dungeon_trajectories
+from platformer_env import PlatformerEnv, collect_platformer_trajectories
 from racer_env import RacerEnv, collect_racer_trajectories
 
-
-GAME_REGISTRY: Dict[str, Dict[str, Any]] = {
+GAME_REGISTRY: dict[str, dict[str, Any]] = {
     "doom": {
         "id": "doom",
         "title": "🔴 Doom 3D (First-Person Raycaster)",
         "short_title": "Doom 3D",
         "env_class": DoomMiniEnv,
         "collector": collect_doom_trajectories,
-        "controls_html": "<b>Doom 3D Controls:</b> <b>W / S</b> = Move Fwd/Back &bull; <b>A / D</b> = Turn Left/Right &bull; <b>Space</b> = Fire Shotgun &bull; <b>R</b> = Reset<br>DDA 3D perspective &bull; Animated demons & shotgun &bull; Status HUD",
+        "controls_html": (
+            "<b>Doom 3D Controls:</b> <b>W / S</b> = Move Fwd/Back &bull; "
+            "<b>A / D</b> = Turn Left/Right &bull; <b>Space</b> = Fire Shotgun &bull; "
+            "<b>R</b> = Reset<br>DDA 3D perspective &bull; Animated demons &amp; shotgun &bull; Status HUD"
+        ),
         "actions": [
             {"id": 0, "label": "Idle", "key": "S"},
             {"id": 1, "label": "← Turn L", "key": "A"},
@@ -39,7 +43,11 @@ GAME_REGISTRY: Dict[str, Dict[str, Any]] = {
         "short_title": "Platformer",
         "env_class": PlatformerEnv,
         "collector": collect_platformer_trajectories,
-        "controls_html": "<b>Platformer Controls:</b> <b>A / D</b> or <b>Left/Right</b> = Run &bull; <b>Space / W / Up</b> = Jump &bull; <b>S</b> = Crouch &bull; <b>R</b> = Reset<br>Parabolic jump physics &bull; Mystery '?' blocks &bull; Stomping Goombas",
+        "controls_html": (
+            "<b>Platformer Controls:</b> <b>A / D</b> or <b>Left/Right</b> = Run &bull; "
+            "<b>Space / W / Up</b> = Jump &bull; <b>S</b> = Crouch &bull; <b>R</b> = Reset<br>"
+            "Parabolic jump physics &bull; Mystery '?' blocks &bull; Stomping Goombas"
+        ),
         "actions": [
             {"id": 1, "label": "← Run L", "key": "A"},
             {"id": 0, "label": "Idle", "key": "None"},
@@ -54,8 +62,13 @@ GAME_REGISTRY: Dict[str, Dict[str, Any]] = {
         "short_title": "Dungeon RPG",
         "env_class": DungeonEnv,
         "collector": collect_dungeon_trajectories,
-        "controls_html": "<b>Dungeon RPG Controls:</b> <b>W / S / A / D</b> = Move Cardinal &bull; <b>Space</b> = Sword Attack &bull; <b>R</b> = Reset<br>Radial torchlight illumination &bull; Skeletons & Slimes &bull; Treasure chests",
+        "controls_html": (
+            "<b>Dungeon RPG Controls:</b> <b>W / S / A / D</b> = Move Cardinal &bull; "
+            "<b>Space</b> = Sword Attack &bull; <b>R</b> = Reset<br>"
+            "Radial torchlight illumination &bull; Skeletons &amp; Slimes &bull; Treasure chests"
+        ),
         "actions": [
+            {"id": 0, "label": "Idle", "key": "None"},
             {"id": 1, "label": "↑ Up", "key": "W"},
             {"id": 2, "label": "↓ Down", "key": "S"},
             {"id": 3, "label": "← Left", "key": "A"},
@@ -69,8 +82,13 @@ GAME_REGISTRY: Dict[str, Dict[str, Any]] = {
         "short_title": "Grand Prix Racer",
         "env_class": RacerEnv,
         "collector": collect_racer_trajectories,
-        "controls_html": "<b>Grand Prix Controls:</b> <b>W / Up</b> = Accelerate &bull; <b>S / Down</b> = Brake &bull; <b>A / D</b> = Steer &bull; <b>Space</b> = Turbo Boost &bull; <b>R</b> = Reset<br>Continuous vehicle momentum &bull; Apex kerbs &bull; Lap timing",
+        "controls_html": (
+            "<b>Grand Prix Controls:</b> <b>W / Up</b> = Accelerate &bull; <b>S / Down</b> = Brake &bull; "
+            "<b>A / D</b> = Steer &bull; <b>Space</b> = Turbo Boost &bull; <b>R</b> = Reset<br>"
+            "Continuous vehicle momentum &bull; Apex kerbs &bull; Lap timing"
+        ),
         "actions": [
+            {"id": 0, "label": "Coast", "key": "None"},
             {"id": 1, "label": "← Steer L", "key": "A"},
             {"id": 3, "label": "🏎️ GAS", "key": "W", "color": "#0284c7"},
             {"id": 4, "label": "🛑 BRAKE", "key": "S", "color": "#e11d48"},
@@ -89,12 +107,15 @@ def get_game_env(game_id: str):
     return GAME_REGISTRY[gid]["env_class"]()
 
 
-def collect_all_games_trajectories(num_episodes_per_game: int = 150, episode_length: int = 40) -> List[Dict[str, np.ndarray]]:
+def collect_all_games_trajectories(
+    num_episodes_per_game: int = 150, episode_length: int = 40
+) -> list[dict[str, np.ndarray]]:
     """Records demonstrations across all 4 games and mixes them into a single multi-game dataset."""
     import random
+
     combined = []
     print(f"\n[Multi-Game Dataset] Collecting demonstrations across all {len(GAME_REGISTRY)} game universes...")
-    for gid, meta in GAME_REGISTRY.items():
+    for meta in GAME_REGISTRY.values():
         print(f"  --> Recording {num_episodes_per_game} episodes from {meta['title']}...")
         eps = meta["collector"](num_episodes=num_episodes_per_game, episode_length=episode_length)
         combined.extend(eps)
@@ -103,7 +124,9 @@ def collect_all_games_trajectories(num_episodes_per_game: int = 150, episode_len
     return combined
 
 
-def collect_game_trajectories(game_id: str, num_episodes: int = 50, episode_length: int = 35) -> List[Dict[str, np.ndarray]]:
+def collect_game_trajectories(
+    game_id: str, num_episodes: int = 50, episode_length: int = 35
+) -> list[dict[str, np.ndarray]]:
     """Records autonomous demonstration trajectories for the given game (or all games)."""
     gid = game_id.lower().strip()
     if gid == "all":
@@ -115,6 +138,6 @@ def collect_game_trajectories(game_id: str, num_episodes: int = 50, episode_leng
     return collector_fn(num_episodes=num_episodes, episode_length=episode_length)
 
 
-def list_games() -> List[str]:
+def list_games() -> list[str]:
     """Returns list of valid game identifiers."""
     return list(GAME_REGISTRY.keys()) + ["all"]

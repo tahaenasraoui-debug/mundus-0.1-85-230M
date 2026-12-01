@@ -141,7 +141,10 @@ def train_world_model(
                     weight_decay=train_cfg.weight_decay,
                     betas=(0.9, 0.95),
                 )
-                print("[Optimizer] Using Paged 8-bit AdamW (PagedAdamW8bit) — pages states to host RAM (prevents OOM on 15GB T4 GPUs)!")
+                print(
+                    "[Optimizer] Using Paged 8-bit AdamW (PagedAdamW8bit): "
+                    "pages states to host RAM (prevents OOM on 15GB T4 GPUs)!"
+                )
             else:
                 optimizer = bnb.optim.AdamW8bit(
                     world_model.parameters(),
@@ -174,7 +177,8 @@ def train_world_model(
         status_scaler = "active" if scaler_enabled else "bypassed for native bfloat16"
         print(f"[AMP] Mixed Precision enabled (dtype: {amp_dtype}, GradScaler: {status_scaler})")
     if grad_accum_steps > 1:
-        print(f"[Grad Accum] Effective batch size: {train_cfg.batch_size * grad_accum_steps} (accum={grad_accum_steps})")
+        effective = train_cfg.batch_size * grad_accum_steps
+        print(f"[Grad Accum] Effective batch size: {effective} (accum={grad_accum_steps})")
 
     # Cosine annealing with warmup
     def get_lr(step: int) -> float:
@@ -326,7 +330,11 @@ def main():
     parser.add_argument("--resume", type=str, default=None, help="Path to checkpoint to resume training from")
     parser.add_argument("--amp", action="store_true", default=True, help="Use Mixed Precision (FP16/BF16)")
     parser.add_argument("--no_amp", action="store_false", dest="amp", help="Disable Mixed Precision")
-    parser.add_argument("--adam8bit", action="store_true", help="Use 8-bit Adam via bitsandbytes (vital for 3B on 16GB GPUs)")
+    parser.add_argument(
+        "--adam8bit",
+        action="store_true",
+        help="Use 8-bit Adam via bitsandbytes (vital for 3B on 16GB GPUs)",
+    )
     parser.add_argument(
         "--grad_checkpoint",
         action="store_true",

@@ -8,7 +8,7 @@ Zero external ROM or C++ dependencies: 100% native Python & NumPy.
 import math
 import os
 import random
-from typing import Tuple, List, Dict
+
 import numpy as np
 from PIL import Image
 
@@ -53,7 +53,7 @@ class DungeonEnv:
 
         return self.render()
 
-    def step(self, action: int) -> Tuple[np.ndarray, float, bool]:
+    def step(self, action: int) -> tuple[np.ndarray, float, bool]:
         self.steps += 1
         reward = 0.0
         done = False
@@ -236,7 +236,9 @@ class DungeonEnv:
         return frame.astype(np.float32)
 
 
-def collect_dungeon_trajectories(num_episodes: int = 50, episode_length: int = 35) -> List[Dict[str, np.ndarray]]:
+def collect_dungeon_trajectories(
+    num_episodes: int = 50, episode_length: int = 35
+) -> list[dict[str, np.ndarray]]:
     """Simulates autonomous dungeon crawling agents exploring and fighting."""
     env = DungeonEnv()
     dataset = []
@@ -262,11 +264,16 @@ def collect_dungeon_trajectories(num_episodes: int = 50, episode_length: int = 3
                 action = 5  # Sword attack!
             else:
                 p = random.random()
-                if p < 0.25: action = 1    # Up
-                elif p < 0.50: action = 2  # Down
-                elif p < 0.75: action = 3  # Left
-                elif p < 0.95: action = 4  # Right
-                else: action = 0           # Idle
+                if p < 0.25:
+                    action = 1  # Up
+                elif p < 0.50:
+                    action = 2  # Down
+                elif p < 0.75:
+                    action = 3  # Left
+                elif p < 0.95:
+                    action = 4  # Right
+                else:
+                    action = 0  # Idle
 
             next_obs, reward, done = env.step(action)
             frames.append(next_obs)

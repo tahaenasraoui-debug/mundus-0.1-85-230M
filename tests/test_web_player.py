@@ -28,13 +28,13 @@ def _tiny_config() -> WorldModelConfig:
 
 @pytest.fixture
 def fast_engine(monkeypatch, tmp_path):
-    monkeypatch.setattr(web_player, "get_config_230m", _tiny_config)
+    monkeypatch.setattr(web_player, "get_config_85m", _tiny_config)
     monkeypatch.setattr(web_player, "get_config", lambda _name: _tiny_config())
     engine = web_player.NeuralEngineState(
         checkpoint_path=None,
         model_type="auto",
         device="cpu",
-        env_name="arcade",
+        env_name="platformer",
         tokenizer_path=tmp_path / "missing_tokenizer.pt",
     )
     return engine
@@ -54,7 +54,7 @@ def _http_get_text(url: str) -> tuple[int, str]:
 
 
 def test_engine_action_validation_and_episode_reset(fast_engine):
-    assert list(fast_engine.valid_actions()) == [0, 1, 2]
+    assert list(fast_engine.valid_actions()) == [0, 1, 2, 3, 4]
     with pytest.raises(ValueError, match="Invalid action"):
         fast_engine.validate_action(5)
     with pytest.raises(ValueError, match="Invalid mode"):
@@ -66,6 +66,7 @@ def test_engine_action_validation_and_episode_reset(fast_engine):
     assert step_done["gt_done"] is True
     assert step_done["episode_reset"] is False
     assert fast_engine.done is True
+    assert fast_engine._kv_synced is False
 
     # Next action automatically resets before stepping
     step_after = fast_engine.step(1, mode="ground_truth")
@@ -92,13 +93,13 @@ def test_web_player_http_endpoints_and_controls(fast_engine, monkeypatch):
         status, html = _http_get_text(f"{base}/")
         assert status == 200
         assert "Mundus-0.1-TinyTest" in html
-        assert 'let activeEnv = "arcade";' in html
-        assert '<option value="arcade" selected>' in html
+        assert 'let activeEnv = "platformer";' in html
+        assert '<option value="platformer" selected>' in html
 
         status, state = _http_get_json(f"{base}/state")
         assert status == 200
-        assert state["env"] == "arcade"
-        assert state["valid_actions"] == [0, 1, 2]
+        assert state["env"] == "platformer"
+        assert state["valid_actions"] == [0, 1, 2, 3, 4]
 
         # Invalid action inputs return HTTP 400 JSON
         for bad_query in (
@@ -116,7 +117,7 @@ def test_web_player_http_endpoints_and_controls(fast_engine, monkeypatch):
         # Valid ground_truth step
         status, ok = _http_get_json(f"{base}/step?action=1&mode=ground_truth")
         assert status == 200
-        assert ok["env"] == "arcade"
+        assert ok["env"] == "platformer"
         assert ok["mode"] == "ground_truth"
         assert "image" in ok
 
@@ -133,6 +134,15 @@ def test_web_player_http_endpoints_and_controls(fast_engine, monkeypatch):
         status, fire_resp = _http_get_json(f"{base}/step?action=5&mode=ground_truth")
         assert status == 200
         assert fire_resp["env"] == "doom"
+
+        # Verify Dungeon Attack (action 5) and Racer Boost (action 5) both succeed
+        for env_name in ("dungeon", "racer"):
+            status, switch_resp = _http_get_json(f"{base}/set_env?env={env_name}")
+            assert status == 200
+            assert switch_resp["env"] == env_name
+            status, act5_resp = _http_get_json(f"{base}/step?action=5&mode=ground_truth")
+            assert status == 200
+            assert act5_resp["env"] == env_name
 
         status, reset_resp = _http_get_json(f"{base}/reset")
         assert status == 200
