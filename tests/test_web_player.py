@@ -135,6 +135,15 @@ def test_web_player_http_endpoints_and_controls(fast_engine, monkeypatch):
         assert status == 200
         assert fire_resp["env"] == "doom"
 
+        # Verify Dungeon Attack (action 5) and Racer Boost (action 5) both succeed
+        for env_name in ("dungeon", "racer"):
+            status, switch_resp = _http_get_json(f"{base}/set_env?env={env_name}")
+            assert status == 200
+            assert switch_resp["env"] == env_name
+            status, act5_resp = _http_get_json(f"{base}/step?action=5&mode=ground_truth")
+            assert status == 200
+            assert act5_resp["env"] == env_name
+
         status, reset_resp = _http_get_json(f"{base}/reset")
         assert status == 200
         assert reset_resp["status"] == "reset_complete"

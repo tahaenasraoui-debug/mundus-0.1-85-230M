@@ -126,8 +126,9 @@ class NeuralEngineState:
 
     def valid_actions(self) -> range:
         """Returns the valid discrete action range for the active environment."""
-        num_acts = len(GAME_REGISTRY[self.env_name]["actions"])
-        upper = min(num_acts, self.world_model.config.num_actions)
+        actions = GAME_REGISTRY[self.env_name]["actions"]
+        max_action_id = max(int(item["id"]) for item in actions)
+        upper = min(max_action_id + 1, self.world_model.config.num_actions)
         return range(0, upper)
 
     def validate_action(self, action: int) -> int:

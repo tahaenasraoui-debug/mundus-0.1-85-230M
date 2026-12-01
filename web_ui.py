@@ -321,6 +321,7 @@ HTML_UI = """<!DOCTYPE html>
       font-size: 18px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
       color: var(--ink);
     }
 
@@ -466,8 +467,16 @@ HTML_UI = """<!DOCTYPE html>
         grid-template-columns: 1fr 1fr;
       }
 
+      .telemetry .stat-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
       .telemetry .stat-card:first-child {
         grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
       }
 
       .control-deck {
@@ -626,20 +635,21 @@ HTML_UI = """<!DOCTYPE html>
 
     function updateModeTelemetryLabels() {
       const modeBtn = document.getElementById("mode-btn");
+      const modeBtnLabel = modeBtn ? modeBtn.querySelector(".btn-label") : null;
       const modeVal = document.getElementById("mode-val");
       const rewardLabel = document.getElementById("reward-label");
       const scoreLabel = document.getElementById("score-label");
       const doneLabel = document.getElementById("done-label");
 
       if (currentMode === "neural") {
-        if (modeBtn) modeBtn.textContent = "Mode: Neural";
+        if (modeBtnLabel) modeBtnLabel.textContent = "Mode: Neural";
         modeVal.textContent = "100% Neural";
         modeVal.className = "stat-value is-neural";
         rewardLabel.textContent = "Predicted Reward";
         scoreLabel.textContent = "Predicted Score";
         doneLabel.textContent = "Done Probability";
       } else {
-        if (modeBtn) modeBtn.textContent = "Mode: Ground Truth";
+        if (modeBtnLabel) modeBtnLabel.textContent = "Mode: Ground Truth";
         modeVal.textContent = "Ground Truth";
         modeVal.className = "stat-value is-gt";
         rewardLabel.textContent = "Ground Truth Reward";
@@ -661,7 +671,10 @@ HTML_UI = """<!DOCTYPE html>
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = variant ? `btn ${variant}` : "btn";
-      btn.appendChild(document.createTextNode(label));
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "btn-label";
+      labelSpan.textContent = label;
+      btn.appendChild(labelSpan);
       if (keyHint) {
         const kbd = document.createElement("kbd");
         kbd.className = "kbd";

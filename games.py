@@ -68,6 +68,7 @@ GAME_REGISTRY: dict[str, dict[str, Any]] = {
             "Radial torchlight illumination &bull; Skeletons &amp; Slimes &bull; Treasure chests"
         ),
         "actions": [
+            {"id": 0, "label": "Idle", "key": "None"},
             {"id": 1, "label": "↑ Up", "key": "W"},
             {"id": 2, "label": "↓ Down", "key": "S"},
             {"id": 3, "label": "← Left", "key": "A"},
@@ -87,6 +88,7 @@ GAME_REGISTRY: dict[str, dict[str, Any]] = {
             "Continuous vehicle momentum &bull; Apex kerbs &bull; Lap timing"
         ),
         "actions": [
+            {"id": 0, "label": "Coast", "key": "None"},
             {"id": 1, "label": "← Steer L", "key": "A"},
             {"id": 3, "label": "🏎️ GAS", "key": "W", "color": "#0284c7"},
             {"id": 4, "label": "🛑 BRAKE", "key": "S", "color": "#e11d48"},
